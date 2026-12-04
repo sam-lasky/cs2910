@@ -198,40 +198,36 @@ def print_replica_statuses(sessions: dict, updates_per_driver, curr_test):
     logs is constructed as string stdout+stderr where stdout=='' if empty and stderr=='' if empty
 '''
 def handle_logs(status, curr_test):
-    logs = status["logs"]
+    # Extract stdout and stderr from the replica's response
+    stdout = status["logs"]["stdout"]
+    stderr = status["logs"]["stderr"]
 
-    stdout, stderr = '', ''
-
-    if logs.startswith('STDOUT,'):
-        content = logs[len('STDOUT,'):]
-        if ',STDERR,' in content:
-            stdout, stderr = content.split(',STDERR,', 1)
-        else:
-            stdout = content
-    elif logs.startswith('STDERR,'):
-        stderr = logs[len('STDERR,'):]
-
+    # Initialize log storage for this test configuration if necessary
     if curr_test not in logs_simplified:
         logs_simplified[curr_test] = {'stdout': '', 'stderr': ''}
 
+    # Append newly received logs
     logs_simplified[curr_test]['stdout'] += stdout
     logs_simplified[curr_test]['stderr'] += stderr
 
+    # Create the raw logs directory if it doesn't exist
     log_dir = Path("results") / test_name / "raw_logs"
     log_dir.mkdir(parents=True, exist_ok=True)
 
+    # Write stdout to file
     if stdout:
         with open(log_dir / "stdout.txt", "a", encoding="utf-8") as f:
             f.write(f"\n[{datetime.now()}] CONFIG: {curr_test}\n")
             f.write(stdout)
             f.write("\n")
 
+    # Write stderr to file
     if stderr:
         with open(log_dir / "stderr.txt", "a", encoding="utf-8") as f:
             f.write(f"\n[{datetime.now()}] CONFIG: {curr_test}\n")
             f.write(stderr)
             f.write("\n")
-
+    
 '''
     Returns the statues of all active replicas in the results dictionary 
     where k,v = machine_id, raw_status_info

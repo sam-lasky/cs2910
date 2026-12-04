@@ -365,7 +365,7 @@ def get_logs():
                     stderr_offset = prime_log.tell()
 
     # returns 'stdout|stderr' OR stdout OR stderr OR ''
-    return std_out + ('|' if std_out and std_err else '') + std_err
+    return {"stdout": std_out, "stderr": std_err}
 
 # TIMEOUT: Have not heard from the remote controller in 5 minutes, assume process terminated. 
 # Kill all processes associated w/ aster replica on this machine & exit 

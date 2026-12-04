@@ -546,7 +546,9 @@ def run_tests_aster():
     test_dir = Path("results") / test_name
     test_dir.mkdir(parents=True)
 
-    completed_trials,completed_configs = load_completed()
+    # completed_trials,completed_configs = load_completed()
+    completed_trials,completed_configs = [],[]
+
 
     # Minimum amount of time a test needs to take. If the test does not meet
     # or exceed threshold, dynamic_updates is adjusted & the test gets rerun

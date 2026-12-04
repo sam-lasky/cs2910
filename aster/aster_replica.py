@@ -93,18 +93,22 @@ def get_active_processes():
 '''
 def set_up_test_env(passed_po:int, passed_rep_count:int, passed_encrypt:int):
     global max_po, num_replicas, encrypt, make_count_prime, stdout_offset, stderr_offset
+    
     # Preserve old global values 
     old_max_po = max_po
     old_num_replicas = num_replicas
     old_encrypt = encrypt
+
     # Update globals to reflect current test config 
     max_po = passed_po
     num_replicas=passed_rep_count
     encrypt=passed_encrypt
+
     # Update id_to_ip mapping [replica ID -> IP address].
     # Uses generate_machine_list() which produces the same machine list on every replica
     # when given the same num_replicas value
     build_id_to_ip_map()
+
     # All possibilties actions
     #   Note: Spines only needs to be made once regardless of what changes. This is handled by default when the first setup_spines is 
     #   run which checks if Spines has already been made, otherwise it makes it. 
@@ -173,14 +177,17 @@ def run_driver(updates:int, num_clients:int):
         driver_command.split(),
         cwd="../prime/bin",
         stdin=subprocess.DEVNULL,
+        # Pipe child stdout to Parent 
         stdout=subprocess.PIPE,
+        # Pass child stderr to stdout which gets piped to parent 
         stderr=subprocess.STDOUT,
         text=True
     )
     return driver_subprocess
 
-# Reads the driver's output (thread)
-def read_driver_output(process, state):
+# Reads the driver's output 
+def read_driver_output(process:subprocess.Popen, state):
+    line:str
     for line in process.stdout:
         if line.startswith("Highest SeqNo Processed="):
             state["progress"] = line.strip()
@@ -196,34 +203,36 @@ def main():
         [STEP 1] As soon as the replica launches, terminate 
         any leftover Driver/Spines/Prime processes from previous
         runs & purge the logs to avoid using stale data, reset offsets
-        to these logs to 0
+        associated with these logs to 0 
     '''
     kill_all(wait_time=0.5)
 
     # Wipe the prime_status/error logs 
     for log in ("prime_status.log", "prime_err.log"):
         open(log, "w").close()
-    # Reset offsets for both logs 
+    
+    # Initialize log offsets  
     stdout_offset = 0
     stderr_offset = 0
-
-
 
     '''
         [STEP 2] Listen for commands from test.py & respond accordingly (as described beneath)
     '''
     # driver subprocess reference
     driver_process = None
+    # "progress" --> printouts by driver program (every 1k updates)
+    # "result" --> metrics when driver completes successfully 
     driver_state = {"progress": None, "result": None}
 
-    # If the replica does not hear from the local controller for 5 minutes, assume it has terminated.
-    # Kill all processess associated w/ the replica & exit the replica script when timer expires. 
+    # If the replica does not hear from the remote controller for 5 minutes, assume it has terminated.
+    # Kill all processess associated w/ the replica & exit when timer expires. 
     exit_timer = Timer(300,timeout)
     exit_timer.start()
 
-    # Flag that indicates whether or not this is the first msg from the local controller
+    # Flag that indicates whether or not this is the first msg from the remote controller
     first_msg:bool = True
 
+    # Remote controller passes commands to the replica's stdin over SSH
     for command in sys.stdin:
 
         # reset timer 
@@ -231,14 +240,16 @@ def main():
         exit_timer = Timer(300,timeout)
         exit_timer.start()
 
-        # remove whitespace
+        # remove leading/trailing whitespace
         command = command.strip()
-        # response
+        
+        # response to remote controller
         response = None
 
-        # STARTUP_STATUS
+        # STARTUP_STATUS: ready to receive commands from the remote controller
         if command == 'STARTUP_STATUS':
-            response=EXPECTED_ASTER_RESPONSES[command][0]
+            response= 'READY'
+        
         # CURRENT_STATUS
         elif command == 'CURRENT_STATUS':
             '''
@@ -254,9 +265,7 @@ def main():
     
         # Sets up the test environment (Spines/Prime)
         elif command.startswith('SETUP_TEST:'):
-
-  
-            # Reset driver variables (new test)
+            # Reset variables associated w/ driver process (new test)
             assigned_driver=False
             driver_state = {"progress": None, "result": None}
             driver_process = None
@@ -271,9 +280,10 @@ def main():
                 stderr_offset = os.path.getsize("prime_err.log")
 
             response='READY'
-        # Run the driver program on this replica: passed as DRIVER <TOTAL_UPDATES>
+
+        # Run the driver program on this replica: passed as DRIVER <TOTAL_UPDATES> <NUM_CLIENTS_TO_EMULATE>
         elif command.startswith('DRIVER '):
-            assigned_driver=True # this rep was assigned a driver process 
+            assigned_driver=True # this replica was assigned a driver process 
             _,updates,num_clients = command.split()
             driver_process=run_driver(int(updates), int(num_clients))
             driver_state = {"progress": None, "result": None}
@@ -283,6 +293,7 @@ def main():
                 daemon=True,
             ).start()
             response='DRIVER STARTED'
+    
         # A machine's prime/spines/driver process crashed, restart erythang
         elif command.startswith('REBOOT'):
             # Generate response to the local controller
@@ -315,21 +326,24 @@ def get_state(result, driver_status):
 # Get Prime stdout/stderr starting in the position in each log where 
 # stdout/stderr_offset has last left off
 def get_logs():
+
     global stdout_offset, stderr_offset
     logs = ['prime_status.log','prime_err.log']
     offsets = [stdout_offset, stderr_offset]
     std_out,std_err = '',''
+
     for log,offset in zip(logs, offsets) :
+        # Use rb since we are dealing with file offsets, bytes = simpler & more suitable  
         with open(log, 'rb') as prime_log:
-            
+
+            # Go to the position in the log @ the offset (dont send the entire log every call = unnecessary sends)
             prime_log.seek(offset)
 
-
-            # Starting at the line at the location given by the offest, 
+            # Starting at the line at the location given by the offset 
             while True: 
 
                 # Save the starting position in the event the line is not fully written
-                # (i.e. prime has started but not finished writing this specific line)
+                # (i.e. prime has started but has not finished writing this specific line)
                 line_start = prime_log.tell()
                 line = prime_log.readline()
                 
@@ -341,24 +355,20 @@ def get_logs():
                     prime_log.seek(line_start)
                     break
                 if log == 'prime_status.log':
+                    # Only records lines associated with PO_CERT, all other info scrapped. (SHOULD WE RETURN MORE?)
                     if line.startswith(b'***PO_CERT_SUCCESS'):
                         std_out += line.decode('utf-8', errors='replace')
                     stdout_offset = prime_log.tell()
+                # Returns everything in the stderr
                 else:
                     std_err += line.decode('utf-8', errors='replace')
                     stderr_offset = prime_log.tell()
 
-    # std_out nonempty 
-    if std_out:
-        std_out = 'STDOUT,' + std_out
-    # std_err nonempty
-    if std_err:
-        std_err = 'STDERR,' +std_err
-    # returns stdout + stderr, stdout only if not stderr, stderr only if not stdout, empty string if neither
-    return std_out + (',' if std_out and std_err else '') + std_err
+    # returns 'stdout|stderr' OR stdout OR stderr OR ''
+    return std_out + ('|' if std_out and std_err else '') + std_err
 
-# TIMEOUT: Have not heard from the local controller in 5 minutes, assume process terminated. 
-# Kill all processes associated w/ aster replica on this machine & return 
+# TIMEOUT: Have not heard from the remote controller in 5 minutes, assume process terminated. 
+# Kill all processes associated w/ aster replica on this machine & exit 
 def timeout():
     # Kill all processes
     kill_all()

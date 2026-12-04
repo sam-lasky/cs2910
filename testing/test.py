@@ -7,7 +7,6 @@ import json
 from time import sleep,monotonic,strftime
 from datetime import datetime
 from uuid import uuid4
-from colorama import just_fix_windows_console
 
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -18,127 +17,6 @@ from common.git import update_repo
 from aster import aster_common
 from common import threads 
 
-# Structure: {total_replicas: {aster_machine_number: (replica_id, ip_address)}}
-aster_config = {
-    # 6 Total Replicas
-    6: {
-        # Aster 15, Replica ID 1, IP ADDR "192.168.53.24"
-        15: (1, "192.168.53.24"),
-        # Aster 16, Replica ID 2, IP ADDR "192.168.53.25"
-        16: (2, "192.168.53.25"),
-        # Aster 17, Replica ID 3, IP ADDR "192.168.53.26"
-        17: (3, "192.168.53.26"),
-        # Aster 18, Replica ID 4, IP ADDR "192.168.53.27"
-        18: (4, "192.168.53.27"),
-        # Aster 19, Replica ID 5, IP ADDR "192.168.53.28"
-        19: (5, "192.168.53.28"),
-        # Aster 20, Replica ID 6, IP ADDR "192.168.53.29"
-        20: (6, "192.168.53.29"),
-    },
-
-    # 7 Total Replicas
-    7: {
-        # Aster 14, Replica ID 1, IP ADDR "192.168.53.23"
-        14: (1, "192.168.53.23"),
-        # Aster 15, Replica ID 2, IP ADDR "192.168.53.24"
-        15: (2, "192.168.53.24"),
-        # Aster 16, Replica ID 3, IP ADDR "192.168.53.25"
-        16: (3, "192.168.53.25"),
-        # Aster 17, Replica ID 4, IP ADDR "192.168.53.26"
-        17: (4, "192.168.53.26"),
-        # Aster 18, Replica ID 5, IP ADDR "192.168.53.27"
-        18: (5, "192.168.53.27"),
-        # Aster 19, Replica ID 6, IP ADDR "192.168.53.28"
-        19: (6, "192.168.53.28"),
-        # Aster 20, Replica ID 7, IP ADDR "192.168.53.29"
-        20: (7, "192.168.53.29"),
-    },
-
-    # 8 Total Replicas
-    8: {
-        # Aster 13, Replica ID 1, IP ADDR "192.168.53.22"
-        13: (1, "192.168.53.22"),
-        # Aster 14, Replica ID 2, IP ADDR "192.168.53.23"
-        14: (2, "192.168.53.23"),
-        # Aster 15, Replica ID 3, IP ADDR "192.168.53.24"
-        15: (3, "192.168.53.24"),
-        # Aster 16, Replica ID 4, IP ADDR "192.168.53.25"
-        16: (4, "192.168.53.25"),
-        # Aster 17, Replica ID 5, IP ADDR "192.168.53.26"
-        17: (5, "192.168.53.26"),
-        # Aster 18, Replica ID 6, IP ADDR "192.168.53.27"
-        18: (6, "192.168.53.27"),
-        # Aster 19, Replica ID 7, IP ADDR "192.168.53.28"
-        19: (7, "192.168.53.28"),
-        # Aster 20, Replica ID 8, IP ADDR "192.168.53.29"
-        20: (8, "192.168.53.29"),
-    },
-
-    # 9 Total Replicas
-    9: {
-        # Aster 12, Replica ID 1, IP ADDR "192.168.53.21"
-        12: (1, "192.168.53.21"),
-        # Aster 13, Replica ID 2, IP ADDR "192.168.53.22"
-        13: (2, "192.168.53.22"),
-        # Aster 14, Replica ID 3, IP ADDR "192.168.53.23"
-        14: (3, "192.168.53.23"),
-        # Aster 15, Replica ID 4, IP ADDR "192.168.53.24"
-        15: (4, "192.168.53.24"),
-        # Aster 16, Replica ID 5, IP ADDR "192.168.53.25"
-        16: (5, "192.168.53.25"),
-        # Aster 17, Replica ID 6, IP ADDR "192.168.53.26"
-        17: (6, "192.168.53.26"),
-        # Aster 18, Replica ID 7, IP ADDR "192.168.53.27"
-        18: (7, "192.168.53.27"),
-        # Aster 19, Replica ID 8, IP ADDR "192.168.53.28"
-        19: (8, "192.168.53.28"),
-        # Aster 20, Replica ID 9, IP ADDR "192.168.53.29"
-        20: (9, "192.168.53.29"),
-    },
-
-    # 10 Total Replicas
-    10: {
-        # Aster 11, Replica ID 1, IP ADDR "192.168.53.20"
-        11: (1, "192.168.53.20"),
-        # Aster 12, Replica ID 2, IP ADDR "192.168.53.21"
-        12: (2, "192.168.53.21"),
-        # Aster 13, Replica ID 3, IP ADDR "192.168.53.22"
-        13: (3, "192.168.53.22"),
-        # Aster 14, Replica ID 4, IP ADDR "192.168.53.23"
-        14: (4, "192.168.53.23"),
-        # Aster 15, Replica ID 5, IP ADDR "192.168.53.24"
-        15: (5, "192.168.53.24"),
-        # Aster 16, Replica ID 6, IP ADDR "192.168.53.25"
-        16: (6, "192.168.53.25"),
-        # Aster 17, Replica ID 7, IP ADDR "192.168.53.26"
-        17: (7, "192.168.53.26"),
-        # Aster 18, Replica ID 8, IP ADDR "192.168.53.27"
-        18: (8, "192.168.53.27"),
-        # Aster 19, Replica ID 9, IP ADDR "192.168.53.28"
-        19: (9, "192.168.53.28"),
-        # Aster 20, Replica ID 10, IP ADDR "192.168.53.29"
-        20: (10, "192.168.53.29"),
-    },
-}
-
-METRIC_NAMES = [
-    "total_updates",
-    "elapsed",
-    "throughput",
-    "total_stalls",
-    "min_latency",
-    "max_latency",
-    "avg_latency",
-]
-
-HEADERS = [
-    "replicas", "encrypted", "max_po", "distribution",
-    "emulated_clients", "num_trials",
-    "mean_total_updates", "mean_elapsed", "mean_throughput",
-    "mean_total_stalls", "mean_min_latency",
-    "mean_max_latency", "mean_avg_latency",
-]
-
 
 # # # # # # # # # # # # # #  
 # #{TEST CONFIGURATIONS}# #
@@ -147,24 +25,10 @@ HEADERS = [
 # # # # # # # # # # # # # #  
 global total_replicas_used, spines_encryption_status, max_po_list, emulated_list,updates
 
-# # Total number of replicas being used in the test 
-# total_replicas_used = [6,7,8]
-# # Number of clients the driver program is emulating 
-# emulated_list = [20, 100, 500, 1000, 2500, 5000, 25000]
-# # Number of updates each driver program sends
-# updates = 25000
-# # Number of trials per test configuration
-# num_trials = 3 
-# # Spines encryption <disabled = 0, enabled = 1>
-# spines_encryption_status = [0,1]
-# # Maximum number of preorder requests Prime allows to be in flight simultaneously 
-# max_po_list = [20, 100, 500, 1000, 2500, 5000, 25000]
-
-
 # Total number of replicas being used in the test 
 total_replicas_used = [6]
 # Number of clients the driver program is emulating 
-emulated_list = [75, 100, 250]
+emulated_list = [75]
 # Number of updates each driver program sends
 updates = 25000
 # Number of trials per test configuration
@@ -174,15 +38,15 @@ spines_encryption_status = [0]
 # Maximum number of preorder requests Prime allows to be in flight simultaneously 
 max_po_list = [100]
 
-
 # List of all test configurations where each config is stored as a tuple
-# Each tuple has the following ordering:    
+# Each tuple has the following ordering for test configuration i:    
 #   [i][0] = max_po
 #   [i][1] = replica_count
 #   [i][2] = encryption_value
 #   [i][3] = distribution (number of machines the updates are distributed across (i.e. num machines running the driver program)) 
 #   [i][4] = number of clients to emulate 
 all_test_configs = []
+
 # TOTAL TESTS TO BE PERFORMED
 all_test_count = 0
 
@@ -269,12 +133,7 @@ def allocate_machines(replica_count:int, curr_sessions:int, sessions:dict):
     Prints the current test information & replica status
 '''
 def print_status(curr_test: tuple, test_number: int, failure_count: int, trial_num:int,total_trials:int,updates_per_driver,num_clients=0):
-    
-    # if os.name == "nt":
-    #     os.system("cls")
-    # else:
-    #     os.system("clear")
-        # print("\033[2J\033[H", end="", flush=True)
+
     print("\033[2J\033[H", end="", flush=True)
     print('\n')
     print("=" * 48)
@@ -328,6 +187,8 @@ def print_replica_statuses(sessions: dict, updates_per_driver, curr_test):
 '''
     Parse stdout & stderr logs from the replicas 
 
+    Written to stderr/stdout in packets.c as:
+    
     STDERR,***PO_CERT_TOO_BIG,current_bytes=val,attempted_bytes=val,size_limit_bytes=val,ack_bytes=val,
     ack_parts=val,max_ack_parts=val,highest_ack_parts_seen=val,acks_included=val,acks_needed=val 
 
@@ -371,74 +232,27 @@ def handle_logs(status, curr_test):
             f.write(stderr)
             f.write("\n")
 
-
-# def handle_logs(status,curr_test):
-    
-#     # Write Prime logs
-#     logs:str = status["logs"]
-
-#     # Split on ,
-#     logs = logs.split(',')
-    
-#     stdout,stderr='',''
-
-#     i=0
-#     # STDOUT
-#     if i < len(logs) and logs[i]=='STDOUT':
-#         i+=1
-#         while i<len(logs) and logs[i]!='STDERR':
-#             stdout+=logs[i] + ','
-#             i+=1
-#     # STDERR  
-#     if i< len(logs) and logs[i]=='STDERR':
-#         i+=1
-#         while i<len(logs):
-#             # PO_CERT_TOO_BIG err
-#             if logs[i]=='***PO_CERT_TOO_BIG':
-#                 stderr += ','.join(logs[i:i+10]) + '\n'
-#                 i+=10
-#             # Other STDERR msg
-#             else:
-#                 stderr+=logs[i] + '\n'
-#                 i+=1
-
-    # Store stdout/err in logs_simplified
-    # logs_simplified[curr_test]['stdout'] == complete stdout msg as str 
-    # logs_simplified[curr_test]['stderr'] == complete stderr msg as str 
-    # curr_test:tuple = (
-    #     max_po,                # [0]
-    #     replica_count,         # [1]
-    #     encryption_status,     # [2]
-    #     distribution,          # [3]
-    #     num_clients_to_Emulate # [4]
-    # )
-    # if curr_test in logs_simplified: #entry exists 
-    #     logs_simplified[curr_test]['stdout']+=stdout
-    #     logs_simplified[curr_test]['stderr']+=stderr
-    # else: #entry dne
-    #     logs_simplified[curr_test]={
-    #         'stdout': stdout,
-    #         'stderr': stderr
-    #     }
-        
 '''
-    Gets all the statuses of the active replicas & returns them in a 
-    results dict where key = machine_id, value = raw status info 
+    Returns the statues of all active replicas in the results dictionary 
+    where k,v = machine_id, raw_status_info
 
-    raw status info = replica ID, ASTER machine ID, total replicas, 
+    raw_status_info = replica ID, ASTER machine ID, total replicas, 
     encryption setting, MAX PO, whether a driver is assigned, active processes, 
     driver status, and the driver result if available.
 '''
 def get_all_replica_statuses(sessions):
     global reboot, reboot_msg
+
+    # Retrieve status from all replicas
     results =  send_command_to_replicas(
         sessions, "CURRENT_STATUS", timeout=15,
-        distribution=len(sessions), allow_missing=True,
+        allow_missing=True,
     )
 
     # Go through every machine's out and check if a process has crashed.
     # If so, mark the global reboot flag to true. 
     for machine_id in sorted(results.keys()):
+        
         # Get the aster machine's status response 
         response = results[machine_id]
 
@@ -475,8 +289,6 @@ def get_all_replica_statuses(sessions):
             reboot=True
             reboot_msg+=f'Aster {machine_id}: '+ process_status+'\n'
 
-
-    
     return results
 
 
@@ -697,7 +509,7 @@ def load_completed():
     return completed_trials,completed_configs
 
 
-def print_status_and_reboot_if_needed(
+def print_status_and_handle_reboot(
     sessions, current_test, test_number, failures,
     trial_num, total_trials, updates_per_driver,num_clients
 ):
@@ -713,7 +525,7 @@ def print_status_and_reboot_if_needed(
 
 
     responses = send_command_to_replicas(
-        sessions, "REBOOT", timeout=60, distribution=len(sessions)
+        sessions, "REBOOT", timeout=60
     )
 
     for response in responses.values():
@@ -727,12 +539,7 @@ def print_status_and_reboot_if_needed(
 
     return True
 
-'''
-    Runs each test configuration stored in all_test_configs
-'''
-'''
-    Runs each test configuration stored in all_test_configs
-'''
+
 '''
     Runs each test configuration stored in all_test_configs
 '''
@@ -746,8 +553,8 @@ def run_tests_aster():
     completed_trials,completed_configs = load_completed()
 
     # Minimum amount of time a test needs to take. If the test does not meet
-    # this threshold, dynamic_updates is adjusted & the test gets rerun
-    # using this update value until it meets the threshold.
+    # or exceed threshold, dynamic_updates is adjusted & the test gets rerun
+    # using this updated value until it meets or exceeds the threshold.
     min_test_time = 15 #seconds
 
     # Holds the test success results, if true ignore msg otherwise
@@ -796,9 +603,9 @@ def run_tests_aster():
 
             # Setup the test - send the configuration information to each replica, print all replica statuses if successful
             command=f"SETUP_TEST: {max_po} {replica_count} {encryption_status}"
-            send_command_to_replicas(sessions,command,timeout=30, distribution=len(sessions.keys()))
+            send_command_to_replicas(sessions,command,timeout=30)
 
-            if print_status_and_reboot_if_needed(
+            if print_status_and_handle_reboot(
                 sessions, current_test, test_number, failures,
                 trial_num, num_trials, dynamic_updates // distribution,num_clients_to_Emulate
             ):
@@ -819,7 +626,7 @@ def run_tests_aster():
             driver_sessions = {machine_id: sessions[machine_id] for machine_id in driver_ids}
             # DRIVER <NUM_UPDATES> <NUM_CLIENTS_TO_EMULATE>
             command=f"DRIVER {dynamic_updates//distribution} {num_clients_to_Emulate}"
-            send_command_to_replicas(driver_sessions,command,timeout=5, distribution=len(driver_sessions))
+            send_command_to_replicas(driver_sessions,command,timeout=5)
             driver_results.clear() # RESET
 
             # 2 min timeout
@@ -830,7 +637,7 @@ def run_tests_aster():
             # Print status of all replicas every 2 seconds during the test
             # 2 minute timeout, if exceeded break & repeat test
             while True:
-                if print_status_and_reboot_if_needed(
+                if print_status_and_handle_reboot(
                     sessions, current_test, test_number, failures,
                     trial_num, num_trials, dynamic_updates // distribution,num_clients_to_Emulate
                 ):
@@ -865,29 +672,26 @@ def run_tests_aster():
                 handle_output(test_config, min_test_time, driver_ids, failures, True)
 
 '''
-    Send the command to the aster machine(s). Create a thread for each machine being sent to. Returned 
-    value is a dictionary results where key=replica id, val=response. If there is no response then an error
+    Send the command to the participating aster machines in sessions. Create a thread for each machine being sent to. Returned 
+    value is the dictionary results where k,v =replica id, response. If there is no response then an error
     is raised and the program terminates 
 '''
-def send_command_to_replicas(sessions:dict,command:str,timeout:float, distribution=len(sessions.keys()),allow_missing=False):
+def send_command_to_replicas(sessions:dict,command:str,timeout:float,allow_missing=False):
     # Stores all active threads 
     active_threads=[]
 
     # where machine_id ==> aster_id && process ==> the ssh subprocess communicating with that machine
     for machine_id, process in sorted(sessions.items()):
-        # only issue commands to distribution # of machines
-        if distribution:
-            # Create a thread for this machine & issue the command 
-            threads.send_and_create_thread(
+        # Create a thread for this machine & issue the command 
+        threads.send_and_create_thread(
             active_threads,
             machine_id,
             process,
             command,
             aster_common.write_to_aster,
             aster_common.read_from_aster
-            )
-            distribution-=1
-        else: break
+        )
+        
 
     # Wait for threads 
     results = threads.wait_for_threads(active_threads,timeout=timeout)
@@ -1105,7 +909,6 @@ def write_logs_csv():
 
 
 def main():
-    just_fix_windows_console()
     print("\033[H\033[J", end="", flush=True)
     print("Setting things up...\n")
 
@@ -1125,15 +928,10 @@ def main():
     generate_all_test_configurations()
     all_test_count = len(all_test_configs)*num_trials
 
-
-    '''
-        Run all test configurations in Aster
-    '''
+    # Run all test configurations in Aster
     run_tests_aster()
 
-    '''
-        Write log results
-    '''
+    # Write log results 
     write_logs_csv()
 
 

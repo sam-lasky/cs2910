@@ -23,7 +23,7 @@ def wait_for_threads(active_threads, timeout=3):
         results[machine_id]=response[0] if not thread.is_alive() and response else None
     return results
 
-def add_thread(active_threads, machine_id, target_fn, ssh_process):
+def add_thread(active_threads:list, machine_id, target_fn, ssh_process):
     thread, response = create_thread(target_fn, ssh_process)
     active_threads.append((machine_id, thread, response))
 

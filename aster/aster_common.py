@@ -7,23 +7,23 @@ sys.path.insert(0, "..")
 from common import threads
 
 # Stores the aster machine id of any that should not be used
-skipped_machines = [3]
+skipped_machines = [i for i in range(7,21)]
 # List of aster machines currently in use by the test program
 # Each array element is a list in the form [aster_id:int, started:Bool]
 # where started indicates if the start_replica function has been called 
 # on a machine w/ this id yet 
 machines_in_use = []
 
-'''
-    This is the dictionary of messages sent to the aster replicas from the
-    local host process and the expected response from the remote aster machine
-    based on the host's message.
+# '''
+#     This is the dictionary of messages sent to the aster replicas from the
+#     local host process and the expected response from the remote aster machine
+#     based on the host's message.
 
-    KEY='HOST_MESSAGE_SENT', VALUE='ASTER_RESPONSE_EXPECTED'
-'''
-EXPECTED_ASTER_RESPONSES={
-    'STARTUP_STATUS':['READY'],
-}
+#     KEY='HOST_MESSAGE_SENT', VALUE='ASTER_RESPONSE_EXPECTED'
+# '''
+# EXPECTED_ASTER_RESPONSES={
+#     'STARTUP_STATUS':[],
+# }
 
 
 
@@ -118,7 +118,7 @@ def write_to_aster(ssh_subprocess:subprocess.Popen, msg:str):
     ssh_subprocess.stdin.flush()
 
 '''
-    Read the response from aster replica 
+    Read the response from the aster replica being communicated with via ssh_process subprocess 
 '''
 def read_from_aster(ssh_process:subprocess.Popen, response:list):
     response.append(ssh_process.stdout.readline())

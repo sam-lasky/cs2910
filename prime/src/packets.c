@@ -1602,20 +1602,7 @@ signed_message *CATCH_Construct_PO_Certificate(int32u rep, struct dummy_po_slot 
 
         */
         if (offset + size - ((char *)pc) >= PRIME_MAX_PACKET_SIZE) {
-                // fprintf(stderr,
-                //     "***PO_CERT_TOO_BIG,current_bytes=%zu,attempted_bytes=%zu,"
-                //     "size_limit_bytes=%zu,ack_bytes=%u,ack_parts=%u,"
-                //     "max_ack_parts=%u,highest_ack_parts_seen=%u,"
-                //     "acks_included=%u,acks_needed=%u\n",
-                //     (size_t)(offset - (char *)pc),
-                //     (size_t)(offset - (char *)pc) + size,
-                //     (size_t)PRIME_MAX_PACKET_SIZE,
-                //     size, po_ack_specific->num_ack_parts,
-                //     (unsigned)MAX_ACK_PARTS,
-                //     highest_ack_parts,
-                //     count, 2 * VAR.F + VAR.K + 1);
 
-                
                 fprintf(stderr,
                 "$$$PO_CERT_TOO_BIG,current_bytes=%zu,attempted_bytes=%zu,"
                 "size_limit_bytes=%zu,ack_bytes=%u,largest_po_ack_bytes=%u,"
@@ -1652,11 +1639,11 @@ signed_message *CATCH_Construct_PO_Certificate(int32u rep, struct dummy_po_slot 
     assert(count == 2*VAR.F + VAR.K + 1); 
 
     /*
-        Used to check how successful PO certs typically look. To avoid flooding stdout, print the first & every subsequent 1000 
+        Used to check how successful PO certs generally look. To avoid flooding stdout, print the first & every subsequent 1000 
         successfully created PO_CERTs
     */
     static unsigned long successful_certs = 0;
-   successful_certs++;
+    successful_certs++;
    
     if (successful_certs == 1 || successful_certs % 10000 == 0) 
     {

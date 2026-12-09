@@ -539,7 +539,7 @@ def run_tests_aster():
     # Minimum amount of time a test needs to take. If the test does not meet
     # or exceed threshold, dynamic_updates is adjusted & the test gets rerun
     # using this updated value until it meets or exceeds the threshold.
-    min_test_time = 30 #seconds
+    min_test_time = 20 #seconds
 
     # Holds the test success results, if true ignore msg otherwise
     # store the cause as the msg

@@ -32,7 +32,7 @@ updates = 25000
 # Number of trials per test configuration
 num_trials = 1
 # Spines encryption <disabled = 0, enabled = 1>
-spines_encryption_status = [0,1]
+spines_encryption_status = [0]
 # Maximum number of preorder requests Prime allows to be in flight simultaneously 
 # max_po_list = [20, 50, 75, 100, 250,500,750,1000]
 max_po_list = [20]

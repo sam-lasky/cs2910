@@ -52,11 +52,11 @@
 #define RECONF 1
 #define CONFIDENTIAL 0
 /* Maximum number of tolerated Byzantine faults */
-#define NUM_F 2
+#define NUM_F 1
 
 /* Maximum number of tolerated benign faults, including rejuvenations,
  * disconnections (network partition/attack), and crashes */
-#define NUM_K 0
+#define NUM_K 1
 
 /*This parameter is used only in confidential spire. Will be replaced bu VAR.Num_Servers
  * in future version*/
@@ -413,8 +413,8 @@
 /* The maximum number of PO-Acks that can fit in a single packet, as a 
  * function of the maximum packet size and the number of Merkle tree 
  * digests that may be appended to the message. */
-// #define MAX_ACK_PARTS  (PRIME_MAX_PACKET_SIZE - sizeof(signed_message) - sizeof(po_certificate_message) - (MAX_MERKLE_DIGESTS * DIGEST_SIZE) - sizeof(signed_message) - sizeof(po_request_message) - (MAX_MERKLE_DIGESTS * DIGEST_SIZE) - ((2*NUM_F + NUM_K + 1) * (sizeof(signed_message) + sizeof(po_ack_message) + (MAX_MERKLE_DIGESTS * DIGEST_SIZE)))) / ((2*NUM_F + NUM_K + 1) * sizeof(po_ack_part))
-#define MAX_ACK_PARTS 175
+#define MAX_ACK_PARTS  (PRIME_MAX_PACKET_SIZE - sizeof(signed_message) - sizeof(po_certificate_message) - (MAX_MERKLE_DIGESTS * DIGEST_SIZE) - sizeof(signed_message) - sizeof(po_request_message) - (MAX_MERKLE_DIGESTS * DIGEST_SIZE) - ((2*NUM_F + NUM_K + 1) * (sizeof(signed_message) + sizeof(po_ack_message) + (MAX_MERKLE_DIGESTS * DIGEST_SIZE)))) / ((2*NUM_F + NUM_K + 1) * sizeof(po_ack_part))
+// #define MAX_ACK_PARTS 175
 
 
 /* After reading an event, we poll the socket to see if there are

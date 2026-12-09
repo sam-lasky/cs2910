@@ -27,16 +27,16 @@ global total_replicas_used, spines_encryption_status, max_po_list, emulated_list
 
 # Total number of replicas being used in the test 
 total_replicas_used = [6]
-# Number of clients the driver program is emulating 
-emulated_list = [75]
 # Number of updates each driver program sends
 updates = 25000
 # Number of trials per test configuration
 num_trials = 3
 # Spines encryption <disabled = 0, enabled = 1>
-spines_encryption_status = [0]
+spines_encryption_status = [0,1]
 # Maximum number of preorder requests Prime allows to be in flight simultaneously 
-max_po_list = [100]
+max_po_list = [20, 50, 75, 100, 250,500,750,1000]
+# Number of clients the driver program is emulating 
+emulated_list = [20, 50, 75, 100, 250,500,750,1000]
 
 # List of all test configurations where each config is stored as a tuple
 # Each tuple has the following ordering for test configuration i:    
@@ -48,7 +48,7 @@ max_po_list = [100]
 all_test_configs = []
 
 # TOTAL TESTS TO BE PERFORMED
-all_test_count = 0
+num_of_test_configs = 0
 
 # Name of the test 
 test_name = None
@@ -108,7 +108,7 @@ def generate_all_test_configurations():
         for replica_count in total_replicas_used:
             for max_po in max_po_list:
                 for encryption_value in spines_encryption_status:
-                    for dist in range(4,5):
+                    for dist in range(1,replica_count+1):
                         for num_emulated in emulated_list:
                             all_test_configs.append((max_po, replica_count, encryption_value, dist, num_emulated))
 
@@ -288,23 +288,7 @@ def get_all_replica_statuses(sessions):
     return results
 
 
-'''
-    Handles a given test config's output 
-    test_confgig =(max_po, replica_count,encryption_status,distribution,num_clients_to_Emulate,trial_num,failures)
 
-    results = 
-        # [0] "RESULT",
-        # [1] Elapsed time (seconds),
-        # [2] Send stalls,
-        # [3] Expected throughput (updates/sec),
-        # [4] Actual throughput (updates/sec),
-        # [5] Minimum latency (ms),
-        # [6] Maximum latency (ms),
-        # [7] Average latency (ms),
-        # [8] Start timestamp,
-        # [9] End timestamp
-
-'''
 '''
     Handles a given test config's output 
     test_confgig =(max_po, replica_count,encryption_status,distribution,num_clients_to_Emulate,trial_num,failures)
@@ -325,9 +309,10 @@ def get_all_replica_statuses(sessions):
 def handle_output(test_config,min_test_time,driver_ids,failures,failed:bool):
 
     # Extract local vars from passed test config
-    (max_po,
-     replica_count,
-     encryption_status,distribution,
+    (max_po, # MAX_PO_IN_FLIGHT (int)
+     replica_count, # Total number of replicas being used (int) 
+     encryption_status, # Encrypted or unecrypted 
+     distribution,
      num_clients_to_Emulate,
      trial_num,
      updates)=test_config
@@ -476,9 +461,7 @@ def handle_output(test_config,min_test_time,driver_ids,failures,failed:bool):
     return True,None
 
 
-
-
-
+# Completed test configs are tracked in completed_configs.txt
 def load_completed():
     # all completed trials as a set 
     try:
@@ -536,24 +519,17 @@ def print_status_and_handle_reboot(
     return True
 
 
-'''
-    Runs each test configuration stored in all_test_configs
-'''
+# Runs every test configuration stored in all_test_configs
 def run_tests_aster():
-    global test_name
-    # CREATE A DIRECTORY FOR test_name IN results DIR
-    test_name = f"test_{uuid4().hex[:8]}"
-    test_dir = Path("results") / test_name
-    test_dir.mkdir(parents=True)
 
     # completed_trials,completed_configs = load_completed()
-    completed_trials,completed_configs = [],[]
+    # completed_trials,completed_configs = [],[]
 
 
     # Minimum amount of time a test needs to take. If the test does not meet
     # or exceed threshold, dynamic_updates is adjusted & the test gets rerun
     # using this updated value until it meets or exceeds the threshold.
-    min_test_time = 15 #seconds
+    min_test_time = 30 #seconds
 
     # Holds the test success results, if true ignore msg otherwise
     # store the cause as the msg
@@ -572,9 +548,12 @@ def run_tests_aster():
             num_clients_to_Emulate
         ) = current_test
 
+        # REMOVE ME
+        if num_trials!= max_po:continue
+
         # Test config already complete & test config written, skip
-        if current_test in completed_configs:
-            continue
+        # if current_test in completed_configs:
+        #     continue
 
         # The number of updates get scaled up if the current test configuration fails
         # to meet the time threshold
@@ -598,6 +577,8 @@ def run_tests_aster():
             #     trial_num += 1
             #     continue
             test_sucessful=[False, 'JUST STARTED'] #RESET
+            driver_results.clear() # RESET
+
 
             # Setup the test - send the configuration information to each replica, print all replica statuses if successful
             command=f"SETUP_TEST: {max_po} {replica_count} {encryption_status}"
@@ -625,7 +606,6 @@ def run_tests_aster():
             # DRIVER <NUM_UPDATES> <NUM_CLIENTS_TO_EMULATE>
             command=f"DRIVER {dynamic_updates//distribution} {num_clients_to_Emulate}"
             send_command_to_replicas(driver_sessions,command,timeout=5)
-            driver_results.clear() # RESET
 
             # 2 min timeout
             deadline = monotonic() + 120
@@ -670,7 +650,7 @@ def run_tests_aster():
                 handle_output(test_config, min_test_time, driver_ids, failures, True)
 
 '''
-    Send the command to the participating aster machines in sessions. Create a thread for each machine being sent to. Returned 
+    Send the command to the participating aster machines in sessions. Create a thread for each machine being sent to for monitoring. Returned 
     value is the dictionary results where k,v =replica id, response. If there is no response then an error
     is raised and the program terminates 
 '''
@@ -707,7 +687,7 @@ def send_command_to_replicas(sessions:dict,command:str,timeout:float,allow_missi
     return results
 
 
-# STDERR,***PO_CERT_TOO_BIG,current_bytes=val,attempted_bytes=val,size_limit_bytes=val,ack_bytes=val,
+#     STDERR,***PO_CERT_TOO_BIG,current_bytes=val,attempted_bytes=val,size_limit_bytes=val,ack_bytes=val,
 #     ack_parts=val,max_ack_parts=val,highest_ack_parts_seen=val,acks_included=val,acks_needed=val 
 
 #     STDOUT,***PO_CERT_SUCCESS,PO_CERT_SIZE=val,SIZE_LIMIT_BYTES=val,REMAINING_BYTES=val,max_ack_parts=val,
@@ -722,32 +702,37 @@ def write_logs_csv():
             err_writer = csv.writer(err_log)
             # test_config:tuple = (max_po, replica_count, encryption_status, distribution, num_clients_to_Emulate)
             for test_config in logs_simplified.keys():
-                # writes row header: max_po, replica_count, distribution, num_clients_to_emulate
-                # encryption status not included cus it doesn't really matter here 
+                # writes row header: max_po, replica_count, encrpytion_status ,distribution, num_clients_to_emulate
+                # used to distinguish between test configs 
                 config_header: list = [
                     f'max_po: {test_config[0]}',
                     f'replica_count: {test_config[1]}',
+                    f'encryption_status: {test_config[1]}',
                     f'distribution: {test_config[3]}',
                     f'num_clients_emulate: {test_config[4]}'
                 ]
 
                 # Handle stdout first cus its ez
                 stdout:str = logs_simplified[test_config]['stdout']
+                
                 if stdout:
 
-                    # min | max | avg PO_Cert size out of all
+                    # min | max | avg PO_Cert sizes
                     min_cert,max_cert,avg_cert = 32001,0,0
-                    # free bytes remaining, lowest
+                    # Free bytes remaining, lowest
                     min_remaining = 32001
-                    # highest number of ack parts seen 
+                    # Highest number of ack parts seen 
                     max_ack_parts_seen = 0
-                    # largest po ack seen 
+                    # Largest po ack seen 
                     largest_ack_overall=0
-  
                     # Count
                     cert_count = 0
 
+                    ## TODO: ADD FUNCTIONALITY FOR TRACKING # OF VIEW CHANGES 
+
                     for entry in stdout.splitlines():
+
+                        # Currently ignores all stdout not associated with po_cert
                         if not entry.startswith('***PO_CERT_SUCCESS,'):
                             continue
 
@@ -798,15 +783,13 @@ def write_logs_csv():
                         min_remaining = min(min_remaining, remaining_bytes)
                         max_ack_parts_seen = max(max_ack_parts_seen, highest_ack_parts_seen)
                         largest_ack_overall = max(largest_ack_overall, largest_po_ack_size)
-                        avg_cert += cert_size # avg cert size 
-
-                        # Number of certs
-                        cert_count += 1
+                        avg_cert += cert_size # Avg cert size 
+                        cert_count += 1 # Total number of PO_CERTS 
+                    
                     # Get the average
                     avg_cert /= cert_count
                     # write the 'overall' row
                     out_writer.writerow([
-                        'TYPE',
                         'MIN_CERT_SIZE',
                         'MAX_CERT_SIZE',
                         'AVG_CERT_SIZE',
@@ -816,21 +799,23 @@ def write_logs_csv():
                         'TOTAL_CERTS'
                     ])
                     out_writer.writerow([
-                        'OVERALL',
                         min_cert,
                         max_cert,
                         round(avg_cert, 2),
                         min_remaining,
                         max_ack_parts_seen,
-                        largest_ack_overall
+                        largest_ack_overall,
+                        cert_count
                     ])
 
                 # Handle stderr
                 stderr:str = logs_simplified[test_config]['stderr']
                 if stderr:
+                    # used to distinguish between 
                     config_header: list = [
                         f'max_po: {test_config[0]}',
                         f'replica_count: {test_config[1]}',
+                        f'encryption_status: {test_config[2]}',
                         f'distribution: {test_config[3]}',
                         f'num_clients_emulate: {test_config[4]}'
                     ]
@@ -903,39 +888,46 @@ def write_logs_csv():
                             highest_ack_parts_seen
                         ])
 
-                
+# Set up the testing environment
+def setup():
 
-
-def main():
+    # Clear terminal for readability
     print("\033[H\033[J", end="", flush=True)
     print("Setting things up...\n")
 
-    '''
-        Get the most up to date CS2910 Github Repo. 
-        The script will restart if an update is applied. 
-    '''
+    # Directory name of the test this script instance is running  
+    global test_name
+    # Name the test directory: test_month-day-year_hour-minute-second the test was run 
+    test_name = datetime.now().strftime("test_%m-%d-%y_%H-%M-%S")
+    # results/test_name
+    test_dir = Path("results") / test_name
+    # Create the directory at the path stored in test_dir
+    test_dir.mkdir(parents=True)
+
+    # Update the local repo 
     update_repo()
 
-    '''
-        Generate all test configurations (generate_all_test_configurations())
-        and store them in all_test_count
-
-        Get the total number of tests that will run & store this value in all_test_count
-    '''
-    global all_test_count
+    # Generate all the test configurations (which gets stored in all_test_configs global)
     generate_all_test_configurations()
-    all_test_count = len(all_test_configs)*num_trials
 
-    # Run all test configurations in Aster
+
+def main():
+
+    # Set up the testing environment
+    setup()
+
+    # Run all test configurations using the Aster machines
     run_tests_aster()
 
     # Write log results 
-    write_logs_csv()
+    write_logs_csv() # this is stupid if the test fails/program crashes the results are lost 
 
 
 if __name__ == "__main__":
+    # Run the test script
     try:
         main()
+    # Issue disconnect msg to each participating aster replica (they will kill all active processes spawned by this script)
     finally:
         for process in sessions.values():
             process.stdin.write("disconnect\n")

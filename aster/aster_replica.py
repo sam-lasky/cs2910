@@ -56,30 +56,25 @@ def build_id_to_ip_map():
             if aster_id==aster_machine_id:
                 local_replica_id=replica_id
 
-'''
-    Kills any leftover driver processes on the replica, waits
-    for wait_time before returning control in order to avoid 
-    buggy behavior if the caller attempts to run drive directly
-    after
-'''
+# Kills any leftover driver process on the replica, waits
+# for wait_time before returning control in order to avoid 
+# buggy behavior if the caller attempts to run drive immediately
+# after
 def kill_driver(wait_time):
     subprocess.run(["pkill", "-x", "driver"], check=False)
     time.sleep(wait_time)
 
-'''
-    Kills all processes on the replica 
-'''
+# Kills the driver process, spines and prime. 
+# It then waits for wait_time seconds before returning
 def kill_all(wait_time:float):
     kill_driver(wait_time=0)
     kill_spines(wait_time=0)
     kill_prime(wait_time=0)
     time.sleep(wait_time)
 
-
-'''
-    Spawns a subprocess on the replica that checks if the
-    prime, spines and driver processes are running
-'''
+# Spawns a subprocess that checks if spines, driver and prime processes are running on 
+# this aster replica. 
+# Returns the string active_processes in the form 
 def get_active_processes():
     active_processes = ""
     for process_name in ['spines', 'prime', 'driver']:
@@ -88,10 +83,10 @@ def get_active_processes():
     return active_processes.rstrip(", ")
 
 
-'''
-    Sets up the environment for the current testing configuration
-'''
-def set_up_test_env(passed_po:int, passed_rep_count:int, passed_encrypt:int):
+
+# Sets up the environment for the current testing configuration sent by the 
+# central controller 
+def setup_test_environment(passed_po:int, passed_rep_count:int, passed_encrypt:int):
     global max_po, num_replicas, encrypt, make_count_prime, stdout_offset, stderr_offset
     
     # Preserve old global values 
@@ -109,13 +104,14 @@ def set_up_test_env(passed_po:int, passed_rep_count:int, passed_encrypt:int):
     # when given the same num_replicas value
     build_id_to_ip_map()
 
-    # All possibilties actions
+    # All Possible Actions 
     #   Note: Spines only needs to be made once regardless of what changes. This is handled by default when the first setup_spines is 
     #   run which checks if Spines has already been made, otherwise it makes it. 
     rebuild_prime = False
     configure_spines = False
     restart_prime = False
     restart_spines = False
+
 
     if (make_count_prime ==0) or( num_replicas != old_num_replicas):
         rebuild_prime = True
@@ -152,7 +148,6 @@ def set_up_test_env(passed_po:int, passed_rep_count:int, passed_encrypt:int):
 
 
 '''
-    Runs the driver process on this replica 
   Alarm(PRINT, "Usage: ./client\n"
       "\t -l IP (A.B.C.D)\n"
       "\t -c count_of_transactions_to_benchmark\n"
@@ -161,10 +156,18 @@ def set_up_test_env(passed_po:int, passed_rep_count:int, passed_encrypt:int):
       "\t[-n num_clients_to_emulate]\n"
       "\t[-r num_prime_replicas]\n"
   );
-'''
+''' 
+# Runs the driver process on this replica.
+# The comment above describes its usage (taken from driver.c)
 def run_driver(updates:int, num_clients:int):
+    
+    # Kill any leftover drivers 
     kill_driver(wait_time=1)
+    
+    # Get this replica's IP address 
     my_ip = id_to_ip[local_replica_id]
+    
+    # Construct the driver command
     driver_command =(
         f"./driver -l {my_ip} "
         f"-c {updates} "
@@ -173,6 +176,8 @@ def run_driver(updates:int, num_clients:int):
         f"-n {num_clients} "
         f"-r {num_replicas}"
     )
+
+    # Spawn a driver subprocess using driver_Command
     driver_subprocess = subprocess.Popen(
         driver_command.split(),
         cwd="../prime/bin",
@@ -183,6 +188,8 @@ def run_driver(updates:int, num_clients:int):
         stderr=subprocess.STDOUT,
         text=True
     )
+
+    # Return reference to driver subprocess
     return driver_subprocess
 
 # Reads the driver's output 
@@ -199,12 +206,7 @@ def main():
     # Update globals with passed args 
     global assigned_driver,make_count_prime, stdout_offset, stderr_offset
 
-    '''
-        [STEP 1] As soon as the replica launches, terminate 
-        any leftover Driver/Spines/Prime processes from previous
-        runs & purge the logs to avoid using stale data, reset offsets
-        associated with these logs to 0 
-    '''
+    # Terminates any leftover spines/driver/prime processes 
     kill_all(wait_time=0.5)
 
     # Wipe the prime_status/error logs 
@@ -224,12 +226,12 @@ def main():
     # "result" --> metrics when driver completes successfully 
     driver_state = {"progress": None, "result": None}
 
-    # If the replica does not hear from the remote controller for 5 minutes, assume it has terminated.
+    # If the replica does not hear from the central controller for 5 minutes, assume it has terminated.
     # Kill all processess associated w/ the replica & exit when timer expires. 
     exit_timer = Timer(300,timeout)
     exit_timer.start()
 
-    # Flag that indicates whether or not this is the first msg from the remote controller
+    # Flag that indicates whether or not this is the first msg from the central controller
     first_msg:bool = True
 
     # Remote controller passes commands to the replica's stdin over SSH
@@ -243,19 +245,18 @@ def main():
         # remove leading/trailing whitespace
         command = command.strip()
         
-        # response to remote controller
+        # response to central controller
         response = None
 
-        # STARTUP_STATUS: ready to receive commands from the remote controller
+        # STARTUP_STATUS: ready to receive commands from the central controller
         if command == 'STARTUP_STATUS':
             response= 'READY'
-        
+
         # CURRENT_STATUS
+        # returns replica id, machine id, num replicas, encryption, max po, assigned driver (t/f), active processes
+        # driver status (if applicable, running status or completed), logs (stdout/err)
         elif command == 'CURRENT_STATUS':
-            '''
-                Gets replica id, aster machine id, total replicas, encryption setting,
-                MAX_PO setting, assigned driver (Yes/No) ,all active processes, 
-            '''
+    
             result = driver_state["result"]
             driver_status = "FINISHED" if result else (driver_state["progress"] or "N/A")
 
@@ -270,7 +271,8 @@ def main():
             driver_state = {"progress": None, "result": None}
             driver_process = None
 
-            set_up_test_env(*map(int, command.split(':', 1)[1].split()))
+            # Update test environment variables, remake prime if necessary, reboot spines/prime if necessary
+            setup_test_environment(*map(int, command.split(':', 1)[1].split()))
             
             # This is the first message, we want to skip all the setup messages written during initialization 
             # by updating the stdout/stderr offset pointers 
@@ -287,6 +289,7 @@ def main():
             _,updates,num_clients = command.split()
             driver_process=run_driver(int(updates), int(num_clients))
             driver_state = {"progress": None, "result": None}
+            # Create a new thread that monitors the driver's progress
             threading.Thread(
                 target=read_driver_output,
                 args=(driver_process, driver_state),
@@ -296,12 +299,22 @@ def main():
     
         # A machine's prime/spines/driver process crashed, restart erythang
         elif command.startswith('REBOOT'):
-            # Generate response to the local controller
+            
+            # Respond to controller w/ system state (for reporting purposes & logs)
+            result = driver_state['result']
+            driver_status = "FINISHED" if result else(driver_state["progress"] or "N/A")
             response = get_state(result, driver_status)
+            
             # Kill all active processes 
             kill_all(1)
+           
             # Reset make count prime (technically this is a hard 'reboot')
             make_count_prime=0
+
+        # Terminate, try/finally will handle killing processes 
+        elif command == 'disconnect':
+            exit_timer.cancel()
+            break
 
         # Print response (Written to stdout, read by SSH subprocess, flush so immediate)
         print(response,flush=True)
@@ -316,7 +329,7 @@ def get_state(result, driver_status):
         "max_po": max_po,
         "assigned_driver": assigned_driver,
         "processes": get_active_processes().strip(),
-        "driver_status": driver_status,
+        "driver_status": driver_status or "",
         "driver_result": result or "",
         "logs":get_logs()
     })
@@ -354,12 +367,13 @@ def get_logs():
                 if not line.endswith(b'\n'):
                     prime_log.seek(line_start)
                     break
+                # prime stdout
                 if log == 'prime_status.log':
                     # Only records lines associated with PO_CERT, all other info scrapped. (SHOULD WE RETURN MORE?)
                     if line.startswith(b'***PO_CERT_SUCCESS'):
                         std_out += line.decode('utf-8', errors='replace')
                     stdout_offset = prime_log.tell()
-                # Returns everything in the stderr
+                # prime stderr, returns everything
                 else:
                     std_err += line.decode('utf-8', errors='replace')
                     stderr_offset = prime_log.tell()
@@ -367,20 +381,17 @@ def get_logs():
     # returns 'stdout|stderr' OR stdout OR stderr OR ''
     return {"stdout": std_out, "stderr": std_err}
 
-# TIMEOUT: Have not heard from the remote controller in 5 minutes, assume process terminated. 
+# TIMEOUT: Have not heard from the central controller in 5 minutes, assume it has terminated. 
 # Kill all processes associated w/ aster replica on this machine & exit 
 def timeout():
     # Kill all processes
-    kill_all()
-    # Terminate aster_replica script
-    exit(0)
+    kill_all(wait_time=0)
+    # Terminate the aster_replica script on this machine
+    os._exit(0) 
+    # This code is executing in a separate thread, not main. exit(0) will just term the thread
+    # leaving the main thread running
 
 
-
-'''
-    python aster_replica
-    NO ARGS
-'''
 if __name__ == "__main__":
     try:
         # Retrieve & set the machine id
@@ -388,5 +399,5 @@ if __name__ == "__main__":
         main()
     finally:
         # << CLEANUP >> 
-        # kills all active processes on this replica before exiting
+        # kills all relevant active processes on this replica before exiting
         kill_all(wait_time=0)

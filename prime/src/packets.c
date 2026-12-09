@@ -1601,7 +1601,8 @@ signed_message *CATCH_Construct_PO_Certificate(int32u rep, struct dummy_po_slot 
             acks_included=val,acks_needed=val
 
         */
-        if (offset + size - ((char *)pc) >= PRIME_MAX_PACKET_SIZE) {
+        if (offset + size - ((char *)pc) >= PRIME_MAX_PACKET_SIZE) 
+        {
 
                 fprintf(stderr,
                 "$$$PO_CERT_TOO_BIG,current_bytes=%zu,attempted_bytes=%zu,"

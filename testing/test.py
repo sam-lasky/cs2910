@@ -156,7 +156,12 @@ def print_status(curr_test: tuple, test_number: int, failure_count: int, trial_n
 '''
 def print_replica_statuses(sessions: dict, updates_per_driver, curr_test):
     global most_recent_entry_titles
+
+    print("Active sessions:", list(sessions.keys()), flush=True)
+
     results = get_all_replica_statuses(sessions)
+
+    print("Received responses:", list(results.keys()), flush=True)
 
     for machine_id, response in sorted(results.items()):
         if not response:

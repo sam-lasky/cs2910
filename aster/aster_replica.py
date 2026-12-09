@@ -68,8 +68,8 @@ def kill_driver(wait_time):
 # It then waits for wait_time seconds before returning
 def kill_all(wait_time:float):
     kill_driver(wait_time=0)
-    kill_spines(wait_time=0)
     kill_prime(wait_time=0)
+    kill_spines(wait_time=0)
     time.sleep(wait_time)
 
 # Spawns a subprocess that checks if spines, driver and prime processes are running on 

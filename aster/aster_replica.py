@@ -373,8 +373,8 @@ def get_logs():
                 # prime stdout
                 if log == 'prime_status.log':
                     # Only records lines associated with PO_CERT, all other info scrapped. (SHOULD WE RETURN MORE?)
-                    if line.startswith(b'***PO_CERT_SUCCESS'):
-                        std_out += line.decode('utf-8', errors='replace')
+                    # if line.startswith(b'***PO_CERT_SUCCESS'):
+                    std_out += line.decode('utf-8', errors='replace')
                     stdout_offset = prime_log.tell()
                 # prime stderr, returns everything
                 else:

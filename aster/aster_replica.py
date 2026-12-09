@@ -200,6 +200,9 @@ def read_driver_output(process:subprocess.Popen, state):
             state["progress"] = line.strip()
         elif line.startswith("RESULT,"):
             state["result"] = line.strip()
+        else:
+            with open("driver_output.log", "a") as f:
+                f.write(line)
 
 
 def main():

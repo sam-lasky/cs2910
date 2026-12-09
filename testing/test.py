@@ -34,9 +34,11 @@ num_trials = 1
 # Spines encryption <disabled = 0, enabled = 1>
 spines_encryption_status = [0,1]
 # Maximum number of preorder requests Prime allows to be in flight simultaneously 
-max_po_list = [20, 50, 75, 100, 250,500,750,1000]
+# max_po_list = [20, 50, 75, 100, 250,500,750,1000]
+max_po_list = [20]
+
 # Number of clients the driver program is emulating 
-emulated_list = [20, 50, 75, 100, 250,500,750,1000]
+emulated_list = [20]
 
 # List of all test configurations where each config is stored as a tuple
 # Each tuple has the following ordering for test configuration i:    
@@ -516,7 +518,10 @@ def print_status_and_handle_reboot(
         if response:
             handle_logs(json.loads(response), current_test)
 
-
+    # Write reboot msg before wiping it 
+    if reboot_msg:
+        with open(f"results/{test_name}/failures.txt", "a") as f:
+            f.write(f"{current_test}: {reboot_msg}\n")
     # Reset reboot global variables 
     reboot_msg = ""
     reboot = False

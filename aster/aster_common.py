@@ -7,7 +7,8 @@ sys.path.insert(0, "..")
 from common import threads
 
 # Stores the aster machine id of any that should not be used
-skipped_machines = [i for i in range(7,21)]
+skipped_machines = [i for i in range(8,21)]
+skipped_machines.append(3)
 # List of aster machines currently in use by the test program
 # Each array element is a list in the form [aster_id:int, started:Bool]
 # where started indicates if the start_replica function has been called 

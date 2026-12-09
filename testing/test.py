@@ -35,10 +35,12 @@ num_trials = 1
 spines_encryption_status = [0]
 # Maximum number of preorder requests Prime allows to be in flight simultaneously 
 # max_po_list = [20, 50, 75, 100, 250,500,750,1000]
-max_po_list = [20]
+# max_po_list = [20]
+max_po_list = [250,500,750,1000]
+emulated_list = [250,500,750,1000]
 
 # Number of clients the driver program is emulating 
-emulated_list = [20]
+# emulated_list = [20]
 
 # List of all test configurations where each config is stored as a tuple
 # Each tuple has the following ordering for test configuration i:    

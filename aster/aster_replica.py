@@ -11,7 +11,7 @@ import json
 sys.path.insert(0, "..")
 from common.spines_manager import *
 from common.prime_manager import *
-from aster_common import EXPECTED_ASTER_RESPONSES, generate_machine_list
+from aster_common import generate_machine_list
 from threading import Timer
 
 # * * * ** * * ** * * * *

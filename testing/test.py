@@ -549,7 +549,7 @@ def run_tests_aster():
         ) = current_test
 
         # REMOVE ME
-        if num_trials!= max_po:continue
+        if num_clients_to_Emulate!= max_po:continue
 
         # Test config already complete & test config written, skip
         # if current_test in completed_configs:

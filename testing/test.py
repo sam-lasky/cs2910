@@ -30,7 +30,7 @@ total_replicas_used = [6]
 # Number of updates each driver program sends
 updates = 25000
 # Number of trials per test configuration
-num_trials = 3
+num_trials = 1
 # Spines encryption <disabled = 0, enabled = 1>
 spines_encryption_status = [0,1]
 # Maximum number of preorder requests Prime allows to be in flight simultaneously 

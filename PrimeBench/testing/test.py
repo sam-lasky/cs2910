@@ -47,7 +47,8 @@ emulated_list:list[int] = [30,35,40]
 timeout_value:int = 60
 """The amount of time a trial can run before a timeout is triggered, termininating the test and marking it a failure"""
 
-distribution:list[int] = [i for i in range(1, total_replicas_used + 1)]
+distribution:list[int] = [6]
+# distribution: list[int] = list(range(1, total_replicas_used[0] + 1))
 """The number of replicas that are assigned a driver process"""
 
 # ============================================================

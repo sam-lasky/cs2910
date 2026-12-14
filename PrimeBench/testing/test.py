@@ -35,20 +35,19 @@ num_trials:int = 3
 spines_encryption_status:int = [0]
 """0 indicates plaintext, 1 encrypted (Spines network overlay)"""
 
-# max_po_list:list[int] = [10,20,25,45,50,75,100,125,150,200,250,375,500,750,1000]
-max_po_list:list[int] = [30,35,40]
-
+max_po_list:list[int] = [37]
+# [10,20,25,45,50,75,100,125,150,200,250,375,500,750,1000]
 """Maximum number of PO_REQUESTS Prime allows to be in flight concurrently"""
 
-# emulated_list:list[int] = [10,20,25,45,50,75,100,125,150,200,250,375,500,750,1000]
-emulated_list:list[int] = [30,35,40]
+emulated_list:list[int] = [37]
+# [10,20,25,45,50,75,100,125,150,200,250,375,500,750,1000]
 """The number of emulated clients a driver process is emulating (i.e., the maximum number of outstanding updates the driver permits)"""
 
 timeout_value:int = 60
 """The amount of time a trial can run before a timeout is triggered, termininating the test and marking it a failure"""
 
-distribution:list[int] = [6]
 # distribution: list[int] = list(range(1, total_replicas_used[0] + 1))
+distribution = [6]
 """The number of replicas that are assigned a driver process"""
 
 # ============================================================

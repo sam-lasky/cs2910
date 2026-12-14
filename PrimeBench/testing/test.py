@@ -32,13 +32,16 @@ updates:int= 25000
 num_trials:int = 3 
 """Number of trials per distinct test configuration in test_configurations"""
 
-spines_encryption_status:int = [0,1]
+spines_encryption_status:int = [0]
 """0 indicates plaintext, 1 encrypted (Spines network overlay)"""
 
-max_po_list:list[int] = [10,20,25,45,50,75,100,125,150,200,250,375,500,750,1000]
+# max_po_list:list[int] = [10,20,25,45,50,75,100,125,150,200,250,375,500,750,1000]
+max_po_list:list[int] = [30,35,40]
+
 """Maximum number of PO_REQUESTS Prime allows to be in flight concurrently"""
 
-emulated_list:list[int] = [10,20,25,45,50,75,100,125,150,200,250,375,500,750,1000]
+# emulated_list:list[int] = [10,20,25,45,50,75,100,125,150,200,250,375,500,750,1000]
+emulated_list:list[int] = [30,35,40]
 """The number of emulated clients a driver process is emulating (i.e., the maximum number of outstanding updates the driver permits)"""
 
 timeout_value:int = 60

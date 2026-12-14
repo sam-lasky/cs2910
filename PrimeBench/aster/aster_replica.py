@@ -44,7 +44,8 @@ driver_out = None
 stdout_offset = 0
 # Offset position of the stderr log
 stderr_offset = 0
-
+# Fires when aster replica has not heard from the central controller after so many seconds
+exit_timer = None
 
 # Populates the id_to_ip dictionary where the >> REPLICA ID<< is passed as the
 # key and its IP is assigned as the value 
@@ -444,11 +445,11 @@ if __name__ == "__main__":
         aster_machine_id = int(socket.gethostname().split('.')[0].removeprefix('aster'))
         main()
     finally:
-        # << CLEANUP >> 
-        # kills all relevant active processes on this replica before exiting
+        if exit_timer is not None:
+            exit_timer.cancel()
+
         kill_all(wait_time=0)
 
-        # Remove log files
         for log in ("prime_status.log", "prime_err.log"):
             if os.path.exists(log):
                 os.remove(log)

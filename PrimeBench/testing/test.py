@@ -334,7 +334,7 @@ def run_tests_aster():
         ) = current_test
 
         # UNCOMMENT THIS IF YOU ONLY WANT CONFIGS TO RUN WHERE num emulated == max po 
-        # if num_clients_to_emulate!=max_po:continue
+        if num_clients_to_emulate!=max_po:continue
 
         # Allocates more aster machines if ssh_sessions < replica_count
         if len(ssh_sessions)<replica_count:
